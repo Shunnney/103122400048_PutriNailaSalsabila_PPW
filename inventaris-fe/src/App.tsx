@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "./api";
+import AiAssistantPanel from "./AiAssistantPanel";
 import AuthPage from "./AuthPage";
 import { clearSession, getEmail, getToken, UNAUTHORIZED_EVENT } from "./auth";
-import type { Category, Product, ProductInput } from "./types";
+import type { AiStatus, Category, Product, ProductInput } from "./types";
 import "./App.css";
 import "./auth.css";
-import "./App.css";
 
 const emptyForm: ProductInput = {
   name: "",
@@ -44,6 +44,8 @@ function Inventory({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
   const [error, setError] = useState("");
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [generatingDesc, setGeneratingDesc] = useState(false);
 
   async function loadCategories() {
     setCategories(await api.getCategories());
@@ -64,6 +66,12 @@ function Inventory({
       .getCategories()
       .then(setCategories)
       .catch((e) => setError(toMessage(e)));
+    api
+      .getAiStatus()
+      .then(setAiStatus)
+      .catch(() => {
+        // Jika endpoint status gagal, panel AI tetap dapat menampilkan error saat digunakan
+      });
   }, []);
 
   useEffect(() => {
@@ -142,6 +150,30 @@ function Inventory({
     }
   }
 
+  async function handleGenerateDescription() {
+    if (!form.name.trim()) {
+      setError("Isi nama produk terlebih dahulu agar Gemini bisa membuat deskripsi.");
+      return;
+    }
+    setError("");
+    setGeneratingDesc(true);
+    try {
+      const selectedCat = categories.find((c) => c.id === form.categoryId);
+      const res = await api.generateProductDescription({
+        name: form.name.trim(),
+        sku: form.sku.trim() || undefined,
+        categoryName: selectedCat?.name,
+        price: form.price > 0 ? form.price : undefined,
+        existingDescription: form.description.trim() || undefined,
+      });
+      setForm((prev) => ({ ...prev, description: res.description }));
+    } catch (err) {
+      setError(toMessage(err));
+    } finally {
+      setGeneratingDesc(false);
+    }
+  }
+
   return (
     <div className="container">
       <div className="topbar">
@@ -160,6 +192,8 @@ function Inventory({
           <button onClick={() => setError("")}>×</button>
         </div>
       )}
+
+      <AiAssistantPanel aiStatus={aiStatus} />
 
       <section className="card">
         <h2>Kategori</h2>
@@ -255,7 +289,26 @@ function Inventory({
             />
           </label>
           <label className="full">
-            Deskripsi
+            <div className="desc-label-row">
+              <span>Deskripsi</span>
+              <button
+                type="button"
+                className="ai-btn ai-inline-btn"
+                disabled={
+                  generatingDesc ||
+                  !form.name.trim() ||
+                  aiStatus?.configured === false
+                }
+                title={
+                  aiStatus?.configured === false
+                    ? "Atur GEMINI_API_KEY di .env backend terlebih dahulu"
+                    : "Buat deskripsi produk otomatis dengan Gemini AI"
+                }
+                onClick={handleGenerateDescription}
+              >
+                {generatingDesc ? "Membuat..." : "✨ Buat dengan Gemini"}
+              </button>
+            </div>
             <input
               value={form.description}
               onChange={(e) =>

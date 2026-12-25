@@ -1,4 +1,13 @@
-import type { Category, Product, ProductInput } from "./types";
+import type {
+  AiChatMessage,
+  AiChatResponse,
+  AiDescriptionResponse,
+  AiStatus,
+  Category,
+  InventoryInsight,
+  Product,
+  ProductInput,
+} from "./types";
 import { clearSession, getToken, UNAUTHORIZED_EVENT } from "./auth";
 
 const BASE_URL = "http://localhost:3001";
@@ -53,6 +62,14 @@ interface ProductFilter {
   lowStock?: boolean;
 }
 
+interface GenerateDescriptionPayload {
+  name: string;
+  sku?: string;
+  categoryName?: string;
+  price?: number;
+  existingDescription?: string;
+}
+
 export const api = {
   register: (email: string, password: string) =>
     request<AuthResponse>("/auth/register", {
@@ -94,4 +111,17 @@ export const api = {
     }),
   deleteProduct: (id: string) =>
     request<void>(`/products/${id}`, { method: "DELETE" }),
+
+  getAiStatus: () => request<AiStatus>("/ai/status"),
+  aiChat: (message: string, history: AiChatMessage[]) =>
+    request<AiChatResponse>("/ai/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, history }),
+    }),
+  generateProductDescription: (payload: GenerateDescriptionPayload) =>
+    request<AiDescriptionResponse>("/ai/generate-description", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getAiInsights: () => request<InventoryInsight>("/ai/insights"),
 };
