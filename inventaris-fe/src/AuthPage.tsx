@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api } from "./api";
+import { api, IS_STANDALONE_MODE } from "./api";
 import { saveSession } from "./auth";
 
 interface Props {
@@ -85,6 +85,12 @@ function AuthPage({ notice, onAuthenticated }: Props) {
             {isRegister ? "Masuk" : "Daftar"}
           </button>
         </p>
+        {IS_STANDALONE_MODE && !isRegister && (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Akun demo: <strong>budi@example.com</strong> /{" "}
+            <strong>rahasia123</strong> (data tersimpan di browser).
+          </p>
+        )}
       </section>
     </div>
   );

@@ -9,8 +9,11 @@ import type {
   ProductInput,
 } from "./types";
 import { clearSession, getToken, UNAUTHORIZED_EVENT } from "./auth";
+import { localApi } from "./localStore";
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
+const CONFIGURED_API_URL = (import.meta.env.VITE_API_URL ?? "").trim();
+export const IS_STANDALONE_MODE = CONFIGURED_API_URL.length === 0;
+const BASE_URL = CONFIGURED_API_URL.replace(/\/$/, "");
 
 export interface AuthResponse {
   accessToken: string;
@@ -70,7 +73,7 @@ interface GenerateDescriptionPayload {
   existingDescription?: string;
 }
 
-export const api = {
+const remoteApi = {
   register: (email: string, password: string) =>
     request<AuthResponse>("/auth/register", {
       method: "POST",
@@ -125,3 +128,5 @@ export const api = {
     }),
   getAiInsights: () => request<InventoryInsight>("/ai/insights"),
 };
+
+export const api = IS_STANDALONE_MODE ? localApi : remoteApi;
