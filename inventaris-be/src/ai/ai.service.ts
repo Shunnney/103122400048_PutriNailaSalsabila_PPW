@@ -79,7 +79,9 @@ export class AiService {
       );
     }
     if (!this.client) {
-      this.client = new GoogleGenAI({ apiKey });
+      this.client = apiKey.startsWith('AQ.')
+        ? new GoogleGenAI({ vertexai: true, apiKey })
+        : new GoogleGenAI({ apiKey });
     }
     return this.client;
   }

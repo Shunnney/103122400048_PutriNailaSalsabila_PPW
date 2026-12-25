@@ -10,7 +10,7 @@ import type {
 } from "./types";
 import { clearSession, getToken, UNAUTHORIZED_EVENT } from "./auth";
 
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 
 export interface AuthResponse {
   accessToken: string;
